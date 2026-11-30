@@ -1,0 +1,79 @@
+/* Orcanos 6.0 UI Kit — design tokens read from Figma
+   (fileKey BN34tIVKoBAmDwlufHsvh1, Color Palette 3181:15873, Typography 3181:15874,
+   Buttons 2997:16555, Forms 2997:16557). Copy into a project and map onto its own token names.
+   Font: <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap"> */
+:root {
+  /* Brand */
+  --ok-brand-1: #652AA5;        /* Brand Color 1 (purple) */
+  --ok-brand-2: #E99640;        /* Brand Color 2 (orange) */
+
+  /* System */
+  --ok-white: #FFFFFF;
+  --ok-bg-1: #FAFAFC;           /* BG 1 */
+  --ok-bg-2: #F5F4F9;           /* BG 2 */
+  --ok-hover: #F7F5F9;          /* Hover */
+  --ok-select: #EBE8EE;         /* Select */
+  --ok-grey-4: #DAD8E3;         /* Grey — borders, dividers */
+  --ok-grey-3: #B6B4BD;
+  --ok-grey-2: #7A7881;         /* muted text */
+  --ok-grey-1: #5B595D;         /* secondary text */
+  --ok-black: #1F1F1F;          /* text */
+  --ok-action-1: #762FC4;       /* Action 1 (purple) — focus borders, accents */
+  --ok-action-2: #FF9425;       /* Action 2 (orange) */
+  --ok-action-3: #2F80ED;       /* Action 3 (blue) — primary button */
+  --ok-action-3-hover: #205EB1;
+  --ok-link: #1F57A3;           /* Link */
+  --ok-selected-row: #DBE6F7;   /* Selected Rect */
+
+  /* Status */
+  --ok-status-draft: #E6E6E9;
+  --ok-status-in-work: #F6B000;
+  --ok-status-in-process: #F77400;
+  --ok-status-approved: #00C875;    /* fills only — use --ok-green-text for text */
+  --ok-status-obsolete: #7A7A7A;
+  --ok-status-cancel: #DF2F4A;
+  --ok-status-pending-obsolete: #579BFC;
+  --ok-status-pending-approved: #157BAE;
+  --ok-status-reject: #5559DF;
+  --ok-green-text: #219653;         /* readable green for text on white */
+
+  /* Routing state (light fills) */
+  --ok-route-draft: #F0F0F0;
+  --ok-route-in-work: #B0F4EF;
+  --ok-route-in-process: #FADE72;
+  --ok-route-approved: #97E0AC;
+  --ok-route-obsolete: #C4C0C6;
+  --ok-route-cancel: #EA7587;
+  --ok-route-pending-obsolete: #FACD92;
+  --ok-route-pending-approved: #CFE385;
+  --ok-route-reject: #F8C4BA;
+
+  /* Typography (Heebo) — size / line-height / weight */
+  --ok-font: "Heebo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ok-h1: 500 16px/1.5 var(--ok-font);
+  --ok-h2: 500 14px/1.5 var(--ok-font);
+  --ok-b1: 400 16px/1.5 var(--ok-font);
+  --ok-b2: 400 14px/1.5 var(--ok-font);
+  --ok-b3: 400 12px/1.5 var(--ok-font);
+  /* link1 16px / link2 12–14px, regular, underlined, color --ok-link */
+
+  /* Shape & size (specimens are drawn at 3×; these are real sizes) */
+  --ok-r-btn: 6px;              /* buttons */
+  --ok-r-field: 4px;            /* inputs, dropdowns */
+  --ok-r-card: 8px;
+  --ok-btn-h: 32px;             /* 14px text, 21px icon, 4px gap, padding 5px left / 8px right */
+  --ok-field-h: 30px;           /* 14px text, padding 12px left / 6px right, 1px border --ok-grey-4 */
+}
+
+/* Reference components */
+.ok-btn { display: inline-flex; align-items: center; gap: 4px; min-height: var(--ok-btn-h); padding: 5px 12px;
+  border-radius: var(--ok-r-btn); border: 1px solid var(--ok-action-3); background: var(--ok-action-3);
+  color: #fff; font: var(--ok-b2); cursor: pointer; }
+.ok-btn:hover { background: var(--ok-action-3-hover); border-color: var(--ok-action-3-hover); }
+.ok-btn:disabled { opacity: .32; cursor: not-allowed; }
+.ok-btn.secondary { background: transparent; color: var(--ok-action-3); }
+.ok-btn.secondary:hover { color: var(--ok-action-3-hover); background: var(--ok-selected-row); }
+.ok-field { min-height: var(--ok-field-h); padding: 4px 6px 4px 12px; border: 1px solid var(--ok-grey-4);
+  border-radius: var(--ok-r-field); background: #fff; color: var(--ok-black); font: var(--ok-b2); }
+.ok-field:focus { outline: none; border-color: var(--ok-action-1); }
+.ok-field[aria-invalid="true"] { border-color: var(--ok-status-cancel); }
