@@ -91,6 +91,7 @@ token=<token>&app_id=external-app-01&timestamp=1767225600&signature=<64 hex char
 The query string and `account_origin` are **not covered by the signature**. Treat them as untrusted input:
 
 - **Never** use `account_origin` to decide which Orcanos server to call. Always call `ORCANOS_BASE_URL` from your configuration. Otherwise an attacker could change `account_origin` and your backend would send the token to their server. Use `account_origin` only to check that the launch came from the account you are configured for (step 2 below).
+- `account_origin` must be on an Orcanos domain: its host must be `orcanos.com` or `orcanos.ai`, or a subdomain of either (`*.orcanos.com`, `*.orcanos.ai`). Reject anything else before any other use of the value. If an app nevertheless takes its Orcanos server from `account_origin` instead of `ORCANOS_BASE_URL`, this domain check is mandatory and must run before any request is sent, because it is then the only thing stopping the token (or API key) from going to another server.
 - The page's parameters only select what to show (for example which task to open). Validate their format, never let them grant access (the Orcanos API calls, made as the launched user, decide what the user may see), and never write them into HTML unescaped.
 
 Signed string for the launch (5 lines):
@@ -108,7 +109,9 @@ POST
 ### Validation steps (in this order)
 
 1. All four form fields are present and non-empty. `app_id` equals your configured App ID.
-2. `account_origin` is present in the URL query and matches your configuration: normalize both it and `ORCANOS_BASE_URL` (drop any `http://` or `https://`, lowercase the host, end with exactly one `/`) and compare. `app.orcanos.com/orcanos/` matches `https://app.orcanos.com/orcanos`. Reject otherwise.
+2. `account_origin` is present in the URL query, its host is on an Orcanos domain, and it matches your configuration.
+   - **Domain:** take the host (lowercased, without scheme, path or port). It must equal `orcanos.com` or `orcanos.ai`, or end with `.orcanos.com` or `.orcanos.ai`. Compare whole labels: `evil-orcanos.com`, `apporcanos.com` and `app.orcanos.com.evil.io` are rejected. Do not use a substring or `contains` check, and do not use an unanchored regex.
+   - **Match:** normalize both it and `ORCANOS_BASE_URL` (drop any `http://` or `https://`, lowercase the host, end with exactly one `/`) and compare. `app.orcanos.com/orcanos/` matches `https://app.orcanos.com/orcanos`. Reject otherwise.
 3. `abs(now - timestamp) <= 300` seconds. Reject otherwise.
 4. Recompute the signature with your secret and compare in constant time. Reject on mismatch.
 5. Call the activation endpoint (Part B). Reject if it does not return success.
@@ -260,6 +263,13 @@ def normalize_origin(value):
     path = path.strip("/")
     return host.lower() + "/" + (path + "/" if path else "")
 
+ORCANOS_DOMAINS = ("orcanos.com", "orcanos.ai")
+
+def is_orcanos_origin(value):
+    # host must be orcanos.com / orcanos.ai or a subdomain: "evil-orcanos.com", "orcanos.com.evil.io" -> False
+    host = normalize_origin(value).split("/", 1)[0].split(":", 1)[0]
+    return any(host == d or host.endswith("." + d) for d in ORCANOS_DOMAINS)
+
 def verify_launch(form, query):
     """form: the POST body fields. query: the launch URL's query parameters (dict).
     Returns the page's own parameters (untrusted, validate them) or None if the launch is invalid."""
@@ -268,7 +278,7 @@ def verify_launch(form, query):
     if app_id != APP_ID or not token or not timestamp or not signature:
         return None
     origin = query.get("account_origin", "")
-    if not origin or normalize_origin(origin) != normalize_origin(BASE):
+    if not origin or not is_orcanos_origin(origin) or normalize_origin(origin) != normalize_origin(BASE):
         return None
     try:
         ts = int(timestamp)
@@ -312,7 +322,7 @@ def call(method, path_and_query, token, body: bytes = b""):
 ## What to produce when asked for code
 
 1. Ask which language/framework only if the user did not say. Otherwise, start generating.
-2. Output these pieces: signing helper, launch endpoint (Part A), activation call (Part B), an API client wrapper (Part C), config loading, and unit tests using the test vectors above. Include launch tests for `account_origin`: missing, a different host or path (rejected), and matching with and without the scheme and the trailing slash (accepted).
+2. Output these pieces: signing helper, launch endpoint (Part A), activation call (Part B), an API client wrapper (Part C), config loading, and unit tests using the test vectors above. Include launch tests for `account_origin`: missing, a different host or path (rejected), a host outside the Orcanos domains and look-alikes such as `evil-orcanos.com` and `app.orcanos.com.evil.io` (rejected), and matching with and without the scheme and the trailing slash, on both `*.orcanos.com` and `*.orcanos.ai` (accepted).
 3. The launch endpoint must activate before creating a session, store the token server-side only, set an `HttpOnly; Secure; SameSite` cookie, and redirect.
 4. Add a short comment at each signed-string construction pointing to the field order in this spec.
 5. Never generate code that places the secret or token in client-side code, URLs or logs.
@@ -331,4 +341,4 @@ Work through this list in order when requests fail:
 8. App ID differs in case or spelling from the registered value.
 9. Secret has extra whitespace or was copied with a trailing newline.
 10. Token was already activated, older than 60 seconds at activation, or expired by idle/absolute timeout. Relaunch from Orcanos.
-11. Launch refused although the signature is right: `account_origin` does not match `ORCANOS_BASE_URL` (different host, case, environment path, or a missing environment path in the config).
+11. Launch refused although the signature is right: `account_origin` does not match `ORCANOS_BASE_URL` (different host, case, environment path, or a missing environment path in the config), or its host is not on `*.orcanos.com` / `*.orcanos.ai`.
